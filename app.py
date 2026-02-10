@@ -1,12 +1,21 @@
-from flask import Flask , render_template , request , redirect  , flash
+import os
+from flask import Flask, render_template, request, redirect, flash
 from flask_sqlalchemy import SQLAlchemy
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)   
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///employee.db"
+
+# Database Configuration
+db_path = os.getenv('DATABASE_URL', 'sqlite:///employee.db')
+# Handle Postgres URLs from Render
+if db_path.startswith('postgresql://'):
+    db_path = db_path.replace('postgresql://', 'postgresql+psycopg2://', 1)
+
+app.config["SQLALCHEMY_DATABASE_URI"] = db_path
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-app.config['SECRET_KEY'] = 'supersecretkey'
-
-
+app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'dev-secret-key-change-in-production')
 
 db = SQLAlchemy(app)
 app.app_context().push()
@@ -62,5 +71,7 @@ def update(sno):
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    port = int(os.getenv('PORT', 5000))
+    debug = os.getenv('FLASK_ENV') == 'development'
+    app.run(host='0.0.0.0', port=port, debug=debug)
  
